@@ -1,0 +1,19 @@
+# Krisha Patel (301475869), Ritesh Kumar (301487763), Nisha Kumari (301502108), Niome Dominic (REPLACE_NIOME_ID) | Submission date: REPLACE_DATE
+services:
+  mongo:
+    image: mongo:7.0
+    command: ["mongod","--replSet","rs0","--bind_ip_all"]
+    ports: ["127.0.0.1:27018:27017"]
+    volumes:
+      - market_data:/data/db
+      - ./database:/samples:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet --eval 'try { if (!rs.status().myState || rs.status().myState !== 1) quit(1) } catch(e) { rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27017"}]}); quit(1) }'
+      interval: 5s
+      timeout: 8s
+      retries: 20
+volumes:
+  market_data:

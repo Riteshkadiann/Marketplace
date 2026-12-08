@@ -1,0 +1,68 @@
+# Runs the WHOLE marketplace on one server: MongoDB, Eureka, market, gateway, React.
+# Start with:  docker compose -f docker-compose.aws.yml up -d --build
+services:
+  mongo:
+    image: mongo:7.0
+    command: ["mongod","--replSet","rs0","--bind_ip_all"]
+    restart: unless-stopped
+    ports: ["127.0.0.1:27018:27017"]   # only reachable from the server itself (use an SSH tunnel for Compass)
+    volumes:
+      - market_data:/data/db
+      - ./database:/samples:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet --eval 'try { if (!rs.status().myState || rs.status().myState !== 1) quit(1) } catch(e) { rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27017"}]}); quit(1) }'
+      interval: 5s
+      timeout: 8s
+      retries: 20
+
+  seed:                                  # loads the sample seller/customer/products once, then stops
+    image: mongo:7.0
+    depends_on:
+      mongo: {condition: service_healthy}
+    volumes: ["./database:/samples:ro"]
+    command: ["mongosh","mongodb://mongo:27017/?directConnection=true","--quiet","--file","/samples/sample.js"]
+    restart: "no"
+
+  directory:                             # Eureka
+    build: ./directory
+    restart: unless-stopped
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+    ports: ["8761:8761"]
+
+  market:                                # Microservice 1 + Thymeleaf staff site
+    build: ./market
+    restart: unless-stopped
+    depends_on:
+      mongo: {condition: service_healthy}
+      directory: {condition: service_started}
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://directory:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: market
+      MARKET_MONGO_URI: mongodb://mongo:27017/comp303_market?replicaSet=rs0&directConnection=true
+      MARKET_MANAGER_PASSWORD: ${MARKET_MANAGER_PASSWORD:-MarketLab21!}
+      MARKET_VIEWER_PASSWORD: ${MARKET_VIEWER_PASSWORD:-BrowseLab21!}
+    ports: ["8081:8081"]
+
+  gateway:                               # Microservice 2 (API gateway for React)
+    build: ./gateway
+    restart: unless-stopped
+    depends_on:
+      directory: {condition: service_started}
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://directory:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: gateway
+
+  shop:                                  # React website on port 80
+    build: ./shop
+    restart: unless-stopped
+    depends_on: [gateway]
+    ports: ["80:80"]
+
+volumes:
+  market_data:

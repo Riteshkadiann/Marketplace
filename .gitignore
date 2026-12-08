@@ -1,0 +1,9 @@
+target/
+node_modules/
+dist/
+.settings/
+.classpath
+.project
+.metadata/
+.env
+Thumbs.db

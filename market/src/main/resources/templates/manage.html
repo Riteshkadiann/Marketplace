@@ -1,0 +1,13 @@
+
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Manage marketplace</title><link rel="stylesheet" href="/style.css"></head><body><header><strong>Market Desk</strong> · Staff workspace<nav><a href="/">Home</a><a href="/manage/sellers">Manage sellers</a><a href="/manage/products">Products by seller</a><a href="/manage/customers">Customer profiles</a><a href="/manage/orders">Place orders &amp; history</a></nav></header><main><h1 th:text="${#strings.capitalize(group)}">Records</h1>
+<form id="search" method="get"><fieldset></fieldset><button hidden>Filter</button></form>
+<p id="feedback" class="notice" role="status"></p>
+<section><h2>Records</h2><p th:if="${#lists.isEmpty(records)}">No matching records.</p>
+<table th:unless="${#lists.isEmpty(records)}"><thead><tr><th>Record</th><th>Summary</th><th>Actions</th></tr></thead><tbody><tr th:each="r : ${records}">
+<td th:text="${group == 'orders' ? r.id : (group == 'customers' ? r.firstName + ' ' + r.lastName : r.name)}"></td>
+<td th:text="${group == 'products' ? r.quantity + ' in stock' : (group == 'customers' ? r.email : r.status)}"></td>
+<td><button type="button" data-action="view" th:data-id="${r.id}">Details</button><button type="button" data-action="edit" th:data-id="${r.id}">Edit</button><button type="button" data-action="delete" th:data-id="${r.id}">Delete</button></td>
+</tr></tbody></table><pre id="detail"></pre></section>
+<section><h2 id="editorTitle">Add record</h2><form id="editor"><fieldset></fieldset><div id="lines"></div><button>Save</button><button type="button" id="reset" class="secondary">New record</button></form></section>
+<script type="module" src="/staff.js"></script></main></body></html>

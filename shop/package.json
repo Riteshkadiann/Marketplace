@@ -1,0 +1,18 @@
+{
+  "_team": "Krisha Patel (301475869), Ritesh Kumar (301487763), Nisha Kumari (301502108), Niome Dominic (REPLACE_NIOME_ID) | Submission date: REPLACE_DATE",
+  "name": "market-desk",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "vite": "6.4.1"
+  }
+}
